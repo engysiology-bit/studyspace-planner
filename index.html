@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudySpace Planner</title>
+<style>
+:root{--ink:#253247;--muted:#718096;--line:#e7ebf0;--bg:#f6f8fb;--card:#fff;--accent:#526783;--soft:#edf2f7;--green:#e7f2ec;--amber:#fff4df;--red:#fbe9e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1180px)/2));position:sticky;top:0;z-index:3}
+.brand{font-weight:750;font-size:20px;letter-spacing:-.6px}.brand span{color:#8495aa}.date{color:var(--muted);font-size:13px}
+.shell{max-width:1180px;margin:28px auto;padding:0 22px;display:grid;grid-template-columns:220px 1fr;gap:25px}
+aside{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;height:max-content;position:sticky;top:94px}
+.nav{display:flex;flex-direction:column;gap:5px}.nav button{border:0;background:transparent;color:#68778a;text-align:left;padding:11px 12px;border-radius:10px;font:inherit;cursor:pointer}.nav button.active,.nav button:hover{background:var(--soft);color:var(--ink);font-weight:650}
+.side-note{margin:25px 8px 5px;color:var(--muted);font-size:12px}
+main{min-width:0}.page{display:none}.page.active{display:block}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px}.heading h1{font-size:27px;letter-spacing:-.8px;margin:0 0 3px}.sub{color:var(--muted);margin:0;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px}.metric-label{color:var(--muted);font-size:13px}.metric{font-size:28px;font-weight:750;letter-spacing:-1px;margin-top:6px}.metric-foot{font-size:12px;color:var(--muted)}
+.panel{margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:10px}.panel h2{font-size:16px;margin:0}.muted{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.task{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #f0f2f5}.task:last-child{border-bottom:0}.task input{width:17px;height:17px;accent-color:var(--accent)}.task-main{flex:1;min-width:0}.task-title{font-weight:600}.task.done .task-title{text-decoration:line-through;color:#9aa5b2}.task-meta{font-size:12px;color:var(--muted)}.pill{font-size:11px;padding:4px 8px;border-radius:20px;background:var(--soft);color:#586a80;white-space:nowrap}.pill.overdue{background:var(--red);color:#9b4c49}.pill.soon{background:var(--amber);color:#8c6828}
+button,.btn{cursor:pointer;font:inherit}.primary{background:var(--accent);color:white;border:0;border-radius:9px;padding:10px 14px;font-weight:600}.secondary{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 12px}.small{padding:6px 9px;font-size:12px}
+input,select,textarea{width:100%;border:1px solid #dfe5ec;border-radius:9px;padding:10px 11px;font:inherit;color:var(--ink);background:white}label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.field{margin-bottom:13px}.full{grid-column:1/-1}.form-actions{display:flex;gap:8px;justify-content:flex-end}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:12px 9px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}td{vertical-align:top}.empty{color:var(--muted);padding:20px 0;text-align:center;font-size:13px}
+.progress-track{height:9px;background:#edf0f4;border-radius:20px;overflow:hidden}.progress-fill{height:100%;background:#8197ad;border-radius:20px;width:0}
+.notice{padding:12px 14px;border-radius:10px;background:#f0f4f8;color:#53647a;font-size:13px;margin-bottom:15px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#253247;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.show{opacity:1}
+footer{text-align:center;color:#9aa5b2;font-size:12px;padding:25px}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.nav{flex-direction:row;overflow:auto}.nav button{white-space:nowrap}.side-note{display:none}aside{position:static;padding:9px}.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media(max-width:520px){header{padding:0 16px}.date{display:none}.shell{padding:0 14px;margin:18px auto}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:24px}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.cards{gap:9px}.card{padding:13px}.metric{font-size:24px}table{font-size:12px}th,td{padding:9px 5px}}
+</style>
+</head>
+<body>
+<header><div class="brand">StudySpace<span> planner</span></div><div class="date" id="todayLabel"></div></header>
+<div class="shell">
+<aside><nav class="nav" aria-label="Main navigation">
+<button class="active" data-page="dashboard">⌂ &nbsp; Dashboard</button>
+<button data-page="assignments">▤ &nbsp; Assignments</button>
+<button data-page="timetable">▦ &nbsp; Timetable</button>
+<button data-page="progress">◴ &nbsp; My progress</button>
+</nav><div class="side-note">A little progress every day adds up.</div></aside>
+<main>
+<section class="page active" id="dashboard">
+<div class="heading"><div><h1>Good to see you.</h1><p class="sub">Here's your study overview.</p></div><button class="primary" onclick="showPage('assignments');document.getElementById('taskTitle').focus()">＋ Add assignment</button></div>
+<div class="cards">
+<div class="card"><div class="metric-label">Total assignments</div><div class="metric" id="totalMetric">0</div><div class="metric-foot">All your tasks</div></div>
+<div class="card"><div class="metric-label">Completed</div><div class="metric" id="doneMetric">0</div><div class="metric-foot">Tasks finished</div></div>
+<div class="card"><div class="metric-label">Due soon</div><div class="metric" id="soonMetric">0</div><div class="metric-foot">Next 7 days</div></div>
+<div class="card"><div class="metric-label">Completion</div><div class="metric" id="percentMetric">0%</div><div class="metric-foot">Overall progress</div></div>
+</div>
+<div class="grid2">
+<div class="panel"><div class="panel-head"><h2>Upcoming assignments</h2><button class="secondary small" onclick="showPage('assignments')">View all</button></div><div id="upcomingList"></div></div>
+<div class="panel"><div class="panel-head"><h2>Deadline reminders</h2></div><div id="reminders"></div></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Overall progress</h2><span class="muted" id="progressText">0 of 0 completed</span></div><div class="progress-track"><div class="progress-fill" id="progressBar"></div></div></div>
+</section>
+<section class="page" id="assignments">
+<div class="heading"><div><h1>Assignments</h1><p class="sub">Keep track of what needs to get done.</p></div></div>
+<div class="panel">
+<div class="panel-head"><h2 id="formTitle">Add a new assignment</h2><span class="muted">Your tasks are saved in this browser</span></div>
+<form id="taskForm"><input type="hidden" id="editId"><div class="formgrid">
+<div class="field"><label for="taskTitle">Assignment title</label><input id="taskTitle" required maxlength="90" placeholder="e.g. Research presentation"></div>
+<div class="field"><label for="subject">Subject</label><input id="subject" required maxlength="50" placeholder="e.g. Mass Communication"></div>
+<div class="field"><label for="dueDate">Due date</label><input id="dueDate" type="date" required></div>
+<div class="field"><label for="priority">Priority</label><select id="priority"><option>Normal</option><option>High</option><option>Low</option></select></div>
+<div class="field full"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" maxlength="250" placeholder="Add a short note..."></textarea></div>
+</div><div class="form-actions"><button type="button" class="secondary" id="cancelEdit" hidden>Cancel</button><button class="primary" type="submit" id="saveTask">Add assignment</button></div></form>
+</div>
+<div class="panel"><div class="panel-head"><h2>Your assignment list</h2><select id="filterTasks" style="width:auto"><option value="all">All tasks</option><option value="active">Not completed</option><option value="done">Completed</option></select></div><div id="allTasks"></div></div>
+</section>
+<section class="page" id="timetable">
+<div class="heading"><div><h1>Weekly timetable</h1><p class="sub">Plan your classes and study sessions.</p></div></div>
+<div class="panel"><h2 style="margin:0 0 15px">Add a schedule item</h2>
+<form id="scheduleForm"><div class="formgrid">
+<div class="field"><label for="scheduleDay">Day</label><select id="scheduleDay"><option>Sunday</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></div>
+<div class="field"><label for="scheduleTitle">Class / activity</label><input id="scheduleTitle" required maxlength="70" placeholder="e.g. English lecture"></div>
+<div class="field"><label for="startTime">Start time</label><input id="startTime" type="time" required></div>
+<div class="field"><label for="endTime">End time</label><input id="endTime" type="time" required></div>
+<div class="field full"><label for="schedulePlace">Room / notes (optional)</label><input id="schedulePlace" maxlength="70" placeholder="e.g. Building A"></div>
+</div><div class="form-actions"><button class="primary">Add to timetable</button></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Your week</h2><span class="muted">Sorted by day and time</span></div><div id="weekTable"></div></div>
+</section>
+<section class="page" id="progress">
+<div class="heading"><div><h1>My progress</h1><p class="sub">Every completed task is a step forward.</p></div></div>
+<div class="cards">
+<div class="card"><div class="metric-label">Completed</div><div class="metric" id="pDone">0</div></div>
+<div class="card"><div class="metric-label">Remaining</div><div class="metric" id="pLeft">0</div></div>
+<div class="card"><div class="metric-label">Completion rate</div><div class="metric" id="pRate">0%</div></div>
+<div class="card"><div class="metric-label">High priority left</div><div class="metric" id="pHigh">0</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Completion overview</h2><span class="muted" id="pSummary"></span></div><div class="progress-track"><div class="progress-fill" id="pBar"></div></div><p class="muted" style="margin:14px 0 0">Tip: Break large assignments into smaller tasks and update your planner as you go.</p></div>
+<div class="panel"><div class="panel-head"><h2>Recent completed tasks</h2></div><div id="completedList"></div></div>
+</section>
+</main></div>
+<footer>StudySpace Planner · Your study life, a little more organized.</footer><div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let tasks=JSON.parse(localStorage.getItem('studyspace_tasks')||'[]');
+let schedule=JSON.parse(localStorage.getItem('studyspace_schedule')||'[]');
+const save=()=>{localStorage.setItem('studyspace_tasks',JSON.stringify(tasks));localStorage.setItem('studyspace_schedule',JSON.stringify(schedule));};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{let d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());};
+const dateText=s=>new Date(s+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render();}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function dueState(t){if(t.done)return 'Completed';let diff=Math.round((new Date(t.due+'T00:00:00')-today())/86400000);return diff<0?'Overdue':diff===0?'Due today':diff<=7?'Due soon':'Upcoming'}
+function taskHTML(t){let state=dueState(t),cls=state==='Overdue'?'overdue':state==='Due soon'||state==='Due today'?'soon':'';return `<div class="task ${t.done?'done':''}"><input type="checkbox" aria-label="Mark ${esc(t.title)} completed" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(t.subject)} · ${dateText(t.due)}${t.notes?' · '+esc(t.notes):''}</div></div><span class="pill ${cls}">${state}</span><button class="secondary small" onclick="editTask('${t.id}')">Edit</button><button class="secondary small" onclick="deleteTask('${t.id}')">×</button></div>`}
+function render(){
+ const total=tasks.length,done=tasks.filter(t=>t.done).length,left=total-done,rate=total?Math.round(done/total*100):0;
+ $('totalMetric').textContent=total;$('doneMetric').textContent=done;$('soonMetric').textContent=tasks.filter(t=>!t.done&&['Due soon','Due today','Overdue'].includes(dueState(t))).length;$('percentMetric').textContent=rate+'%';
+ $('progressText').textContent=`${done} of ${total} completed`;$('progressBar').style.width=rate+'%';
+ let upcoming=tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5);
+ $('upcomingList').innerHTML=upcoming.length?upcoming.map(taskHTML).join(''):'<div class="empty">No upcoming assignments. Add one to get started.</div>';
+ let reminders=tasks.filter(t=>!t.done&&['Overdue','Due today','Due soon'].includes(dueState(t))).sort((a,b)=>a.due.localeCompare(b.due));
+ $('reminders').innerHTML=reminders.length?reminders.map(t=>`<div class="task"><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(t.subject)} · ${dateText(t.due)}</div></div><span class="pill ${dueState(t)==='Overdue'?'overdue':'soon'}">${dueState(t)}</span></div>`).join(''):'<div class="empty">You're all clear. No urgent deadlines.</div>';
+ let filter=$('filterTasks')?.value||'all';let visible=tasks.filter(t=>filter==='all'||(filter==='active'&&!t.done)||(filter==='done'&&t.done)).sort((a,b)=>a.due.localeCompare(b.due));
+ $('allTasks').innerHTML=visible.length?visible.map(taskHTML).join(''):'<div class="empty">No assignments in this view.</div>';
+ $('pDone').textContent=done;$('pLeft').textContent=left;$('pRate').textContent=rate+'%';$('pHigh').textContent=tasks.filter(t=>!t.done&&t.priority==='High').length;$('pSummary').textContent=`${done} completed · ${left} remaining`;$('pBar').style.width=rate+'%';
+ let completed=tasks.filter(t=>t.done).slice(-5).reverse();$('completedList').innerHTML=completed.length?completed.map(t=>`<div class="task done"><span class="pill">Done</span><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(t.subject)} · Due ${dateText(t.due)}</div></div></div>`).join(''):'<div class="empty">Completed assignments will appear here.</div>';
+ renderSchedule();
+}
+function toggleTask(id){let t=tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();render();toast(t.done?'Nice work — marked completed.':'Task moved back to active.');}}
+function deleteTask(id){if(confirm('Delete this assignment?')){tasks=tasks.filter(t=>t.id!==id);save();render();toast('Assignment deleted.');}}
+function editTask(id){let t=tasks.find(x=>x.id===id);if(!t)return;showPage('assignments');$('editId').value=t.id;$('taskTitle').value=t.title;$('subject').value=t.subject;$('dueDate').value=t.due;$('priority').value=t.priority;$('notes').value=t.notes||'';$('formTitle').textContent='Edit assignment';$('saveTask').textContent='Save changes';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
+function resetTaskForm(){$('taskForm').reset();$('editId').value='';$('formTitle').textContent='Add a new assignment';$('saveTask').textContent='Add assignment';$('cancelEdit').hidden=true;}
+$('cancelEdit').addEventListener('click',resetTaskForm);
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();let id=$('editId').value;let data={id:id||String(Date.now()),title:$('taskTitle').value.trim(),subject:$('subject').value.trim(),due:$('dueDate').value,priority:$('priority').value,notes:$('notes').value.trim(),done:id?(tasks.find(t=>t.id===id)?.done||false):false};if(!data.due){toast('Please choose a due date.');return;}if(id)tasks=tasks.map(t=>t.id===id?data:t);else tasks.push(data);save();resetTaskForm();render();toast(id?'Assignment updated.':'Assignment added.');});
+$('filterTasks').addEventListener('change',render);
+$('scheduleForm').addEventListener('submit',e=>{e.preventDefault();if($('endTime').value<=$('startTime').value){toast('End time must be after start time.');return;}schedule.push({id:String(Date.now()),day:$('scheduleDay').value,title:$('scheduleTitle').value.trim(),start:$('startTime').value,end:$('endTime').value,place:$('schedulePlace').value.trim()});save();$('scheduleForm').reset();render();toast('Added to your timetable.');});
+function renderSchedule(){let sorted=schedule.slice().sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)||a.start.localeCompare(b.start));$('weekTable').innerHTML=sorted.length?`<table><thead><tr><th>Day</th><th>Time</th><th>Activity</th><th>Room / notes</th><th></th></tr></thead><tbody>${sorted.map(s=>`<tr><td>${s.day}</td><td>${s.start}–${s.end}</td><td><strong>${esc(s.title)}</strong></td><td>${esc(s.place||'—')}</td><td><button class="secondary small" onclick="deleteSchedule('${s.id}')">Remove</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Your timetable is empty. Add a class or study session above.</div>';}
+function deleteSchedule(id){if(confirm('Remove this timetable item?')){schedule=schedule.filter(s=>s.id!==id);save();render();toast('Timetable item removed.');}}
+$('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+$('dueDate').min='';render();
+</script>
+</body>
+</html>
