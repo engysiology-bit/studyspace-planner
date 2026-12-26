@@ -112,7 +112,7 @@ function render(){
  let upcoming=tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5);
  $('upcomingList').innerHTML=upcoming.length?upcoming.map(taskHTML).join(''):'<div class="empty">No upcoming assignments. Add one to get started.</div>';
  let reminders=tasks.filter(t=>!t.done&&['Overdue','Due today','Due soon'].includes(dueState(t))).sort((a,b)=>a.due.localeCompare(b.due));
- $('reminders').innerHTML=reminders.length?reminders.map(t=>`<div class="task"><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(t.subject)} · ${dateText(t.due)}</div></div><span class="pill ${dueState(t)==='Overdue'?'overdue':'soon'}">${dueState(t)}</span></div>`).join(''):'<div class="empty">You're all clear. No urgent deadlines.</div>';
+ $('reminders').innerHTML=reminders.length?reminders.map(t=>`<div class="task"><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(t.subject)} · ${dateText(t.due)}</div></div><span class="pill ${dueState(t)==='Overdue'?'overdue':'soon'}">${dueState(t)}</span></div>`).join(''):"<div class=\"empty\">You're all clear. No urgent deadlines.</div>";
  let filter=$('filterTasks')?.value||'all';let visible=tasks.filter(t=>filter==='all'||(filter==='active'&&!t.done)||(filter==='done'&&t.done)).sort((a,b)=>a.due.localeCompare(b.due));
  $('allTasks').innerHTML=visible.length?visible.map(taskHTML).join(''):'<div class="empty">No assignments in this view.</div>';
  $('pDone').textContent=done;$('pLeft').textContent=left;$('pRate').textContent=rate+'%';$('pHigh').textContent=tasks.filter(t=>!t.done&&t.priority==='High').length;$('pSummary').textContent=`${done} completed · ${left} remaining`;$('pBar').style.width=rate+'%';
